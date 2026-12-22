@@ -166,3 +166,5 @@ Open the notebooks in `Notebook/` and execute their cells in order.
 ---
 
 <p align="center"><sub>Applied ML · Multi-class classification · Road-safety analytics</sub></p>
+
+<!-- Profile repository ordering refresh: position 7 of 14 -->
