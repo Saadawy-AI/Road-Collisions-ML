@@ -1,170 +1,128 @@
 <div align="center">
 
-# 🚦 Road Collision Severity Prediction
+# Road Collision Severity Prediction
 
-### Applied Machine Learning · CatBoost · Explainable Evaluation
+### CatBoost · Leakage-Aware Evaluation · Imbalanced Classification
 
 <p>
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/CatBoost-Classifier-FF6600?style=for-the-badge" alt="CatBoost">
-  <img src="https://img.shields.io/badge/Accuracy-92.6%25-239B56?style=for-the-badge" alt="Accuracy 92.6%">
-  <img src="https://img.shields.io/badge/Macro%20F1-0.88-2874A6?style=for-the-badge" alt="Macro F1 0.88">
-  <img src="https://img.shields.io/badge/Streamlit-Live%20App-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Streamlit">
+  <img src="https://img.shields.io/badge/Evaluation-Revalidated-F2B84B?style=for-the-badge" alt="Evaluation revalidated">
 </p>
 
-[**Open the live prediction app ↗**](https://road-collision-severity-app.streamlit.app/) · [View the source notebooks](Notebook/)
+[View the source notebook](Notebook/road_collisions_model.ipynb) · [Dataset source](https://drive.google.com/file/d/1r8EhD7sdkFjap78wLj76f8t2fTuN6owZ/view?usp=sharing)
 
-**A complete machine-learning workflow for exploring road-collision data and predicting collision severity.**
+**A machine-learning study of UK road-collision severity using pre-event road, environment, location, and time features.**
 
 </div>
 
 ---
 
-## 🎯 Project overview
+## Project overview
 
-This project explores road-collision records and builds classification models to predict accident severity. The workflow includes data cleaning, exploratory analysis, feature engineering, model comparison, hyperparameter tuning, evaluation, and an interactive prediction experience.
+This project explores UK road-collision records and trains a multi-class CatBoost classifier for collision severity. The workflow covers data validation, exploratory analysis, feature engineering, model training, validation, and held-out evaluation.
 
-The selected CatBoost experiment reports **92.6% accuracy** and **0.88 Macro F1** on the documented held-out evaluation. These are dataset-specific results, not a guarantee of performance on other regions or future incidents.
+A review identified a target-derived feature, `enhanced_severity_collision`, that must not be available to the model. The model was retrained without that field. The revised experiment also excludes post-event information such as casualty count and police attendance, and keeps the test partition out of early stopping.
 
-## 🧭 End-to-end workflow
+## Target definition
 
-```mermaid
-flowchart TD
-    A[Road collision dataset] --> B[Data validation and cleaning]
-    B --> C[Exploratory data analysis]
-    C --> D[Feature engineering]
-    D --> E[Train / validation / test]
-    E --> F[Model comparison and tuning]
-    F --> G[CatBoost evaluation]
-    G --> H[Saved model and analysis]
-    H --> I[Streamlit prediction application]
-```
+The source uses the UK STATS19 severity coding:
 
-## 📦 Dataset
+| Target value | Meaning |
+|---:|---|
+| 1 | Fatal |
+| 2 | Serious |
+| 3 | Slight |
 
-| Property | Details |
-|---|---|
-| Format | CSV |
-| Feature areas | Date/time, location, road conditions, weather, vehicle information |
-| Prediction task | Multi-class collision severity classification |
-| Target | Accident severity |
-| Dataset download | [Google Drive dataset](https://drive.google.com/file/d/1r8EhD7sdkFjap78wLj76f8t2fTuN6owZ/view?usp=sharing) |
+These are the labels used in the retrained model and all metrics below. The former README description of class 0 as "Minor" was incorrect.
 
-The dataset is imbalanced, so Macro F1 and per-class precision/recall are reported alongside accuracy.
+## Dataset and split
 
-## 📊 Selected model results
-
-**Best documented model: CatBoost**
-
-| Metric | Score |
+| Property | Value |
 |---|---:|
-| Accuracy | **92.6%** |
-| Weighted F1-score | 0.92 |
-| Macro F1-score | **0.88** |
-| Weighted precision | 0.93 |
-| Weighted recall | 0.93 |
+| Valid labelled records | 46,707 |
+| Fatal (1) | 685 |
+| Serious (2) | 10,912 |
+| Slight (3) | 35,110 |
+| Training rows | 32,694 (70%) |
+| Validation rows | 7,006 (15%) |
+| Held-out test rows | 7,007 (15%) |
+| Random seed | 42 |
 
-### Per-class evaluation
+The majority class is **Slight**. A simple baseline that always predicts Slight therefore achieves **75.17% test accuracy**. This baseline is important context: accuracy alone is not sufficient for this imbalanced problem.
 
-| Dataset class | Precision | Recall | F1-score | Support |
+## Leakage controls
+
+The model feature set excludes:
+
+- `enhanced_severity_collision` — an alternative severity measure derived from the same collision outcome.
+- `number_of_casualties` and `did_police_officer_attend_scene_of_collision` — post-event information that would not be available for a pre-event / scene-level risk estimate.
+- Record identifiers and unused location/status fields.
+
+Date and time are converted into calendar features. CatBoost receives categorical fields natively. No scaler is fitted before the train/validation/test split. The validation set is used for early stopping; the test set is used only for the final evaluation.
+
+## Retrained model
+
+**CatBoostClassifier**
+
+| Setting | Value |
+|---|---:|
+| Configured iterations | 1,200 |
+| Best iteration | 200 |
+| Learning rate | 0.04 |
+| Depth | 7 |
+| Class weighting | Balanced |
+| Early stopping | 120 rounds |
+| Feature columns | 26 |
+
+## Held-out test results
+
+
+| Metric | Always predict Slight baseline | Retrained CatBoost |
+|---|---:|---:|
+| Accuracy | **75.17%** | **51.78%** |
+| Macro F1 | 28.61% | **36.90%** |
+| Weighted F1 | **64.51%** | 58.42% |
+
+The classifier improves Macro F1 over the majority-class baseline, but its accuracy and Weighted F1 are lower. Fatal-class precision is particularly weak. **This model is an experimental baseline, not a validated road-safety decision system and not ready for operational use.**
+
+### Per-class metrics
+
+| Class | Precision | Recall | F1 | Test support |
 |---|---:|---:|---:|---:|
-| 0 — Minor | 1.00 | 0.75 | 0.85 | 205 |
-| 1 — Serious | 1.00 | 0.70 | 0.82 | 3,274 |
-| 2 — Slight | 0.91 | 1.00 | 0.95 | 10,534 |
-| **Weighted average** | **0.93** | **0.93** | **0.92** | **14,013** |
+| Fatal (1) | 4.09% | 55.34% | 7.62% | 103 |
+| Serious (2) | 31.98% | 43.92% | 37.01% | 1,637 |
+| Slight (3) | 84.73% | 54.15% | 66.07% | 5,267 |
 
-> Evaluation scores should be read together with the class distribution and confusion matrix. Strong overall accuracy can hide weaker performance on under-represented classes.
+### Confusion matrix
 
-## 🖥️ Live application
+Rows are actual classes; columns are predicted classes. Ordering is Fatal, Serious, Slight.
 
-The companion Streamlit application lets users enter collision details and inspect a severity prediction with class probabilities.
+| Actual \ Predicted | Fatal | Serious | Slight |
+|---|---:|---:|---:|
+| Fatal | 57 | 31 | 15 |
+| Serious | 419 | 719 | 499 |
+| Slight | 917 | 1,498 | 2,852 |
 
-[![Launch Streamlit](https://img.shields.io/badge/Launch%20Prediction%20App-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://road-collision-severity-app.streamlit.app/)
-
-## 🖼️ Visual results
-
-### Prediction dashboard
-
-![Prediction dashboard](Images/Prediction%20Insights%20Dashboard.png)
-
-### Sample prediction
-
-![Model prediction output](Images/Model%20Prediction%20Output.png)
-
-### Exploratory and evaluation plots
-
-| Analysis | Visualization |
-|---|---|
-| Class distribution | ![Collision severity distribution](Images/Collision%20Severity%20Distribution.png) |
-| Feature relationships | ![Correlation heatmap](Images/Correlation%20Heatmap.png) |
-| Feature distributions | ![Important feature distributions](Images/Distribution%20of%20Important%20Features.png) |
-| Generalization | ![Learning curve](Images/Learning%20Curve.png) |
-| Classification threshold analysis | ![ROC curve](Images/ROC%20Curve.png) |
-| Imbalanced-class evaluation | ![Precision recall curve](Images/Precision-Recall%20Curve.png) |
-
-## 🧰 Technology stack
-
-| Area | Tools |
-|---|---|
-| Programming | Python |
-| Data processing | Pandas, NumPy |
-| Visualization | Matplotlib, Seaborn |
-| Machine learning | scikit-learn, CatBoost |
-| Experiment environment | Jupyter Notebook |
-| Deployment | Streamlit Community Cloud |
-
-## 🗂️ Repository structure
-
-```text
-Road-Collisions-ML/
-├── Dataset/          # Source dataset files
-├── Notebook/         # EDA, preprocessing, modelling and evaluation
-├── Images/           # Charts and application screenshots
-├── README.md
-└── requirements.txt
-```
-
-## 🚀 Reproduce the analysis
-
-### 1. Clone the repository
+## Reproduce the analysis
 
 ```bash
 git clone https://github.com/Saadawy-AI/Road-Collisions-ML.git
 cd Road-Collisions-ML
-```
-
-### 2. Install dependencies
-
-```bash
 pip install -r requirements.txt
 ```
 
-### 3. Add the dataset
+Download the [dataset CSV](https://drive.google.com/file/d/1r8EhD7sdkFjap78wLj76f8t2fTuN6owZ/view?usp=sharing), place it in the notebook's expected data location, and run the cells in `Notebook/road_collisions_model.ipynb` from top to bottom.
 
-Download the [dataset CSV](https://drive.google.com/file/d/1r8EhD7sdkFjap78wLj76f8t2fTuN6owZ/view?usp=sharing) and place it in the `Dataset/` directory.
+## Deployment status
 
-### 4. Run the notebooks
+The previously published Streamlit demo has **not** been confirmed as rebuilt with this leakage-free model, so it is intentionally not linked as a current prediction service. The repository publishes the corrected experiment and its honest test results; a new app release should follow only after a fresh model artifact and UI validation.
 
-```bash
-jupyter notebook
-```
+## Technology
 
-Open the notebooks in `Notebook/` and execute their cells in order.
+Python · Pandas · NumPy · CatBoost · scikit-learn · Matplotlib · Seaborn · Jupyter Notebook
 
-## 🔎 Key considerations
-
-- The target classes are imbalanced; compare Macro F1 and per-class recall rather than relying on accuracy alone.
-- Categorical features require careful treatment, especially when their cardinality varies.
-- Temporal features should be derived consistently from the original date and time fields.
-- A prediction app is a demonstration of the trained model, not an operational road-safety decision system.
-
-## 👤 Author
+## Author
 
 **Muhammad Mostafa Saadawy**  
-[GitHub](https://github.com/Saadawy-AI) · [LinkedIn](https://www.linkedin.com/in/muhammad-saadawy) · [Portfolio](https://saadawy-portfolio.vercel.app)
-
----
-
-<p align="center"><sub>Applied ML · Multi-class classification · Road-safety analytics</sub></p>
-
-<!-- Profile repository ordering refresh: position 7 of 14 -->
+[GitHub](https://github.com/Saadawy-AI) · [LinkedIn](https://www.linkedin.com/in/muhammad-saadawy/) · [Portfolio](https://saadawy-portfolio.vercel.app/)
