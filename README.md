@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/Evaluation-Revalidated-F2B84B?style=for-the-badge" alt="Evaluation revalidated">
 </p>
 
-[View the source notebook](Notebook/road_collisions_model.ipynb) · [Dataset source](https://drive.google.com/file/d/1r8EhD7sdkFjap78wLj76f8t2fTuN6owZ/view?usp=sharing)
+[Live Streamlit Demo](https://road-collision-severity-app.streamlit.app/) · [View the source notebook](Notebook/road_collisions_model.ipynb) · [Dataset source](https://drive.google.com/file/d/1r8EhD7sdkFjap78wLj76f8t2fTuN6owZ/view?usp=sharing)
 
 **A machine-learning study of UK road-collision severity using pre-event road, environment, location, and time features.**
 
@@ -23,6 +23,12 @@
 This project explores UK road-collision records and trains a multi-class CatBoost classifier for collision severity. The workflow covers data validation, exploratory analysis, feature engineering, model training, validation, and held-out evaluation.
 
 A review identified a target-derived feature, `enhanced_severity_collision`, that must not be available to the model. The model was retrained without that field. The revised experiment also excludes post-event information such as casualty count and police attendance, and keeps the test partition out of early stopping.
+
+## Live demo
+
+[Open the Road Collision Severity Streamlit App](https://road-collision-severity-app.streamlit.app/)
+
+The demo is the companion interactive inference app maintained in [road-collision-severity-app](https://github.com/Saadawy-AI/road-collision-severity-app). Its deployed model artifact/version has not been independently verified as identical to the leakage-aware retrained notebook model documented below. Treat the app as an educational project demonstration, not as a validated road-safety decision system.
 
 ## Target definition
 
@@ -77,7 +83,6 @@ Date and time are converted into calendar features. CatBoost receives categorica
 
 ## Held-out test results
 
-
 | Metric | Always predict Slight baseline | Retrained CatBoost |
 |---|---:|---:|
 | Accuracy | **75.17%** | **51.78%** |
@@ -116,7 +121,7 @@ Download the [dataset CSV](https://drive.google.com/file/d/1r8EhD7sdkFjap78wLj76
 
 ## Deployment status
 
-The previously published Streamlit demo has **not** been confirmed as rebuilt with this leakage-free model, so it is intentionally not linked as a current prediction service. The repository publishes the corrected experiment and its honest test results; a new app release should follow only after a fresh model artifact and UI validation.
+The companion [Streamlit inference app](https://road-collision-severity-app.streamlit.app/) is published separately in [road-collision-severity-app](https://github.com/Saadawy-AI/road-collision-severity-app). This README's metrics describe the corrected, leakage-aware notebook experiment. The model artifact currently deployed in Streamlit has not been independently verified as identical to that retrained artifact, so the live app is linked as a project demo rather than evidence of a validated or safety-critical deployment.
 
 ## Technology
 
